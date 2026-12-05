@@ -163,14 +163,16 @@ signal gamepad_out	: std_logic_vector(1 downto 0);
 signal gamepad_port	: unsigned(2 downto 0);
 signal gamepad_nibble: std_logic;
 
-signal GENIE		: boolean;
+signal GENIE		: std_logic;
 signal GENIE_DO	: std_logic_vector(7 downto 0);
 signal GENIE_DI   : std_logic_vector(7 downto 0);
 
-component CODES is
+component CODES_RAM is
 	generic(
 		ADDR_WIDTH  : in integer := 16;
-		DATA_WIDTH  : in integer := 8
+		DATA_WIDTH  : in integer := 8;
+		INDEX_W     : in integer := 11;
+		REG_OUT     : in integer := 0
 	);
 	port(
 		clk         : in  std_logic;
@@ -180,7 +182,7 @@ component CODES is
 		data_in     : in  std_logic_vector(7 downto 0);
 		code        : in  std_logic_vector(128 downto 0);
 		available   : out std_logic;
-		genie_ovr   : out boolean;
+		genie_ovr   : out std_logic;
 		genie_data  : out std_logic_vector(7 downto 0)
 	);
 end component;
@@ -237,13 +239,16 @@ begin
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-generate_CHEAT: if (LITE = 0) generate begin
+-- Cheats mod: always built (LITE only drops SuperGrafx here), block-RAM code table
+generate_CHEAT: if (true) generate begin
 
 -- Game Genie
-GAMEGENIE : component CODES
+GAMEGENIE : component CODES_RAM
 generic map(
 	ADDR_WIDTH => 21,
-	DATA_WIDTH => 8
+	DATA_WIDTH => 8,
+	INDEX_W => 8,
+	REG_OUT => 0
 )
 port map(
 	clk => CLK,
@@ -257,11 +262,11 @@ port map(
 	genie_data => GENIE_DO
 );
 
-GENIE_DI <= GENIE_DO when GENIE else CPU_DI;
+GENIE_DI <= GENIE_DO when GENIE = '1' else CPU_DI;
 
 end generate;
 
-generate_NOCHEAT: if (LITE /= 0) generate begin
+generate_NOCHEAT: if (false) generate begin
 	GENIE_DI <= CPU_DI;
 	GG_AVAIL <= '0';
 end generate;
